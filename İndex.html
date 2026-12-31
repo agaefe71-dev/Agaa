@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Şarj Tablosu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #0f1115;
+      color: #f3f4f6;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #181b22;
+      border: 1px solid #2a2f3a;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.4rem;
+      text-align: center;
+    }
+    .sub {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: #9ca3af;
+      text-align: center;
+    }
+    .pin-group {
+      display: flex;
+      gap: 10px;
+    }
+    input[type="password"] {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1.1rem;
+      letter-spacing: 4px;
+      text-align: center;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #111318;
+      color: #fff;
+      outline: none;
+    }
+    input[type="password"]:focus {
+      border-color: #3b82f6;
+    }
+    button {
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    .error {
+      margin-top: 10px;
+      color: #f87171;
+      font-size: 0.88rem;
+      min-height: 20px;
+      text-align: center;
+    }
+    #dashboard {
+      display: none;
+    }
+    .bar-wrap {
+      width: 100%;
+      height: 22px;
+      background: #272c37;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 18px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #272c37;
+      text-align: left;
+    }
+    th {
+      color: #9ca3af;
+      font-weight: 600;
+    }
+    td:last-child, th:last-child {
+      text-align: right;
+      font-weight: bold;
+    }
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 10px;
+    }
+    .secondary-btn {
+      background: #374151;
+      font-size: 0.85rem;
+      padding: 9px 14px;
+    }
+    .secondary-btn:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- PIN EKRANI -->
+    <div id="lockScreen">
+      <h1>PIN Girişi</h1>
+      <p class="sub">Şarj tablosunu görmek için 4 haneli PIN kodunu gir.</p>
+      <div class="pin-group">
+        <input
+          type="password"
+          id="pinInput"
+          maxlength="4"
+          inputmode="numeric"
+          placeholder="••••"
+          autocomplete="off"
+        />
+        <button type="button" id="unlockBtn">Aç</button>
+      </div>
+      <div class="error" id="errorMsg"></div>
+    </div>
+
+    <!-- ŞARJ TABLOSU EKRANI -->
+    <div id="dashboard">
+      <h1>Canlı Şarj Tablosu</h1>
+      <p class="sub" id="statusNote">Cihaz pil verisi okunuyor...</p>
+
+      <div class="bar-wrap">
+        <div class="bar-fill" id="batteryBar"></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Alan</th>
+            <th>Değer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Şarj Yüzdesi</td>
+            <td id="cellPercent">--</td>
+          </tr>
+          <tr>
+            <td>Şarj Durumu</td>
+            <td id="cellCharging">--</td>
+          </tr>
+          <tr>
+            <td>Şarj Seviyesi</td>
+            <td id="cellLevelTag">--</td>
+          </tr>
+          <tr>
+            <td>Son Güncelleme</td>
+            <td id="cellTime">--</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="top-actions">
+        <button type="button" class="secondary-btn" id="refreshBtn">Yenile</button>
+        <button type="button" class="secondary-btn" id="lockBtn">Kilitle</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CORRECT_PIN = "4321";
+
+    const lockScreen = document.getElementById("lockScreen");
+    const dashboard = document.getElementById("dashboard");
+    const pinInput = document.getElementById("pinInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const errorMsg = document.getElementById("errorMsg");
+
+    const statusNote = document.getElementById("statusNote");
+    const batteryBar = document.getElementById("batteryBar");
+    const cellPercent = document.getElementById("cellPercent");
+    const cellCharging = document.getElementById("cellCharging");
+    const cellLevelTag = document.getElementById("cellLevelTag");
+    const cellTime = document.getElementById("cellTime");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const lockBtn = document.getElementById("lockBtn");
+
+    let currentBattery = null;
+
+    function getNowTime() {
+      return new Date().toLocaleTimeString("tr-TR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function renderBattery(battery) {
+      if (!battery) {
+        cellPercent.textContent = "Desteklenmiyor";
+        cellCharging.textContent = "Bilinmiyor";
+        cellLevelTag.textContent = "Yok";
+        cellTime.textContent = getNowTime();
+        batteryBar.style.width = "0%";
+        statusNote.textContent = "Bu tarayıcı pil API'sini desteklemiyor veya kısıtlıyor.";
+        return;
+      }
+
+      const percent = Math.round(battery.level * 100);
+      cellPercent.textContent = `%${percent}`;
+      cellCharging.textContent = battery.charging ? "Şarj Oluyor" : "Pilde";
+      cellTime.textContent = getNowTime();
+
+      batteryBar.style.width = `${percent}%`;
+
+      if (percent <= 20) {
+        batteryBar.style.backgroundColor = "#ef4444";
+        cellLevelTag.textContent = "Düşük";
+      } else if (percent <= 50) {
+        batteryBar.style.backgroundColor = "#f59e0b";
+        cellLevelTag.textContent = "Orta";
+      } else {
+        batteryBar.style.backgroundColor = "#22c55e";
+        cellLevelTag.textContent = "İyi";
+      }
+
+      statusNote.textContent = "Cihazın mevcut pil tablosu güncel.";
+    }
+
+    function loadBattery() {
+      if ("getBattery" in navigator) {
+        navigator.getBattery().then((battery) => {
+          currentBattery = battery;
+          renderBattery(battery);
+
+          battery.removeEventListener("levelchange", onBatteryChange);
+          battery.removeEventListener("chargingchange", onBatteryChange);
+          battery.addEventListener("levelchange", onBatteryChange);
+          battery.addEventListener("chargingchange", onBatteryChange);
+        }).catch(() => {
+          renderBattery(null);
+        });
+      } else {
+        renderBattery(null);
+      }
+    }
+
+    function onBatteryChange() {
+      renderBattery(currentBattery);
+    }
+
+    function checkPin() {
+      const entered = pinInput.value.trim();
+      if (entered === CORRECT_PIN) {
+        errorMsg.textContent = "";
+        lockScreen.style.display = "none";
+        dashboard.style.display = "block";
+        loadBattery();
+      } else {
+        errorMsg.textContent = "Hatalı PIN. Tekrar dene.";
+      }
+    }
+
+    unlockBtn.addEventListener("click", checkPin);
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        checkPin();
+      }
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      if (currentBattery) {
+        renderBattery(currentBattery);
+      } else {
+        loadBattery();
+      }
+    });
+
+    lockBtn.addEventListener("click", () => {
+      pinInput.value = "";
+      dashboard.style.display = "none";
+      lockScreen.style.display = "block";
+      pinInput.focus();
+    });
+  </script>
+</body>
+</html>
